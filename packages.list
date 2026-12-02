@@ -1,0 +1,112 @@
+# 0. Essential
+http_requesters=(
+    wget
+    curl
+    git
+    gpg
+)
+
+general_firmware=(
+    firmware-linux
+    firmware-linux-nonfree
+)
+
+network_firmware=(
+    network-manager
+    bluetooth
+    rfkill
+    blueman
+    bluez
+    bluez-tools
+)
+
+graphics_firmware=(
+    libglx-mesa0
+    libegl-mesa0
+    libgbm1
+    mesa-vulkan-drivers
+    mesa-va-drivers
+    mesa-vdpau-drivers
+    libegl1
+)
+
+# 1. Essential shell packs
+boot_splash=(
+    plymouth
+    plymouth-themes
+)
+
+display_manager=(
+    noctalia-greeter #need noctalia third party repo
+)
+
+window_compositor=(
+    umbriel #need noctalia third party repo
+)
+
+desktop_shell=(
+    noctalia #need noctalia third party repo
+)
+
+# 2. Desktop integrations
+desktop_security_integration=(
+    polkitd
+    gnome-keyring
+)
+
+desktop_portal_integration=(
+    xdg-desktop-portal
+    xdg-desktop-portal-gtk
+    xdg-desktop-portal-umbriel #need noctalia third party repo
+)
+
+gtk_platform_integration=(
+    libgtk-3-0
+    libgtk-4-1
+    adwaita-icon-theme
+    fonts-adwaita
+)
+
+qt6_platform_integration=(
+    plasma-integration
+    qt6-gtk-platformtheme
+    adwaita-qt
+    adwaita-qt6
+)
+
+software_managers=(
+    flatpak
+    fuse
+    fuse3
+)
+
+software_stores=(
+    plasma-discover
+)
+
+software_extras=(
+    alacritty
+    nautilus
+    file-roller
+    bat
+    eza
+    sshfs
+    fastfetch
+    htop
+    iperf3
+    docker.io
+    docker-compose
+    timeshift
+)
+
+flatpaks=(
+    app.zen_browser.zen
+)
+
+appimages=(
+    "https://gitlab.com/api/v4/projects/89111481/packages/generic/freegosy/0.6.1-nightly-65-g01982da/Freegosy-0.6.1-nightly-65-linux-x86_64.AppImage"
+)
+
+installed_through_command=(
+    "curl -sSL https://raw.githubusercontent.com/dMopp/umbrielmod/main/install.sh | bash"
+)
