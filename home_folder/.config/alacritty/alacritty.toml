@@ -1,0 +1,16 @@
+[general]
+import = [
+    "~/.config/alacritty/themes/noctalia.toml",
+]
+
+[window]
+opacity = 0.8
+padding = { x = 5, y = 5 }
+dynamic_padding = true
+
+[font]
+size = 15
+
+[colors.selection]
+text = '#dadada'
+background = '#4e5d4a'

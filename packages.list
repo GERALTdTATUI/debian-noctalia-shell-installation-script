@@ -4,18 +4,19 @@ http_requesters=(
     curl
     git
     gpg
+    rsync
 )
 
 general_firmware=(
-    firmware-linux
-    firmware-linux-nonfree
+    # firmware-linux #Only use if needed
+    # firmware-linux-nonfree #Only use if needed
 )
 
 network_firmware=(
     network-manager
     bluetooth
     rfkill
-    blueman
+    # blueman
     bluez
     bluez-tools
 )

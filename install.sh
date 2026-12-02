@@ -5,6 +5,8 @@ DEBIAN_CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
 HAS_APPIMAGE_MANAGER=false
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 INSTALLER_PATH="$SCRIPT_DIR/install.sh"
+TEMP_DIR="${SCRIPT_DIR}/.tmp"
+mkdir -p "${TEMP_DIR}"
 
 if ! command -v sudo >/dev/null 2>&1; then
     echo "Error: sudo is not installed."
@@ -21,14 +23,18 @@ if [[ "${1:-}" == "--resume" ]]; then RESUME=true; fi
 
 
 
-mkdir -p "$SCRIPT_DIR/.tmp"
 source "$SCRIPT_DIR/packages.list"
 
-msg_show() { echo "$@"; sleep 1; }
+msg_show() { echo -e "$@"; sleep 1; }
 install() { sudo apt install -y "$@"; }
 install_required() {
     local description="$1"
     shift
+
+    if (( $# == 0 )); then
+        msg_show "Skipping: $description (no packages specified)"
+        return 0
+    fi
 
     msg_show "$description"
 
@@ -52,23 +58,29 @@ install_firmware() {
     install_required "Installing network firmware: ${network_firmware[*]}" \
         "${network_firmware[@]}" || return 1
 
+    if [ -f "/etc/network/interfaces" ]; then
+        if ! sudo mv "/etc/network/interfaces" "/etc/network/interfaces.bak"; then
+            msg_show "Failed to backup /etc/network/interfaces"
+            return 1
+        fi
+    fi
+
     install_required "Installing graphics firmware: ${graphics_firmware[*]}" \
         "${graphics_firmware[@]}" || return 1
 
     msg_show "All firmware was successfully installed"
 }
 install_updates() {
-    if [ -f "$SCRIPT_DIR/.tmp/up2date" ]; then
+    if [ -f "${TEMP_DIR}/up2date" ]; then
         msg_show "The computer is up to date. Continuing..."
         sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
-        rm -f "$SCRIPT_DIR/.tmp/up2date"
+        rm -f "${TEMP_DIR}/up2date"
 
     else
-        sudo apt update && sudo apt upgrade -y
+        
 
-        if [ ! $? -eq 0 ]; then
+        if ! sudo apt update || ! sudo apt upgrade -y; then
             msg_show "Updates failed to complete, check your network settings"
-
             exit 1
         fi
 
@@ -81,24 +93,24 @@ install_updates() {
         msg_show "The script gonna continue on your next login on bash"
 
         msg_show "Restaring in 5..."
-        for i in {5..1}; do msg_show "$i..."; done
+        for i in {5..1}; do echo "$i..."; done
 
 
         if ! grep -Fq "# BEGIN NOCTALIA INSTALLER" "$HOME/.bashrc"; then
             cat >> "$HOME/.bashrc" <<EOF
 # BEGIN NOCTALIA INSTALLER
-if [[ -f "$SCRIPT_DIR/.tmp/up2date" ]]; then
+if [[ -f "${TEMP_DIR}/up2date" ]]; then
     "$INSTALLER_PATH" --resume
 fi
 # END NOCTALIA INSTALLER
 EOF
         fi
 
-        if touch "$SCRIPT_DIR/.tmp/up2date"; then
+        if touch "${TEMP_DIR}/up2date"; then
             sudo reboot
             exit $?
         else
-            msg_show -e "Could not create the update marker"
+            msg_show "Could not create the update marker"
             exit 1
         fi
     fi
@@ -122,29 +134,35 @@ install_de_shell() {
         msg_show "No noctalia repo was found, adding the repo"
 
         msg_show "Getting noctalia repo keys"
-        if ! wget -O "$SCRIPT_DIR/.tmp/nickh-archive-keyring.deb" \
+        if ! wget -O "${TEMP_DIR}/nickh-archive-keyring.deb" \
             https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb; then
-            msg_show -e "Failed to download Noctalia repository keyring"
+            msg_show "Failed to download Noctalia repository keyring"
             return 1
         fi
-        if ! sudo dpkg -i "$SCRIPT_DIR/.tmp/nickh-archive-keyring.deb"; then
-            msg_show -e "Failed to install Noctalia repository keyring"
+        if ! sudo dpkg -i "${TEMP_DIR}/nickh-archive-keyring.deb"; then
+            msg_show "Failed to install Noctalia repository keyring"
             return 1
         fi
 
-        msg_show "Installing noctalia repo"
-        if ! sudo wget -O "$SOURCE_FILE$SF_CODENAME" \
+        if ! wget -O "${TEMP_DIR}/noctalia-${SF_CODENAME}" \
             "https://pkg.noctalia.dev/deb/noctalia-$SF_CODENAME"; then
-            msg_show -e "Failed to download Noctalia repository configuration"
+            msg_show "Failed to download Noctalia repository configuration"
+            return 1
+        fi
+        if ! sudo mv "${TEMP_DIR}/noctalia-${SF_CODENAME}" "$SOURCE_FILE$SF_CODENAME"; then
+            msg_show "Failed to install Noctalia repository configuration"
             return 1
         fi
 
         msg_show "Updating repos cache"
         if ! sudo apt update; then
-            msg_show -e "Failed to update APT package lists after adding Noctalia repository"
+            msg_show "Failed to update APT package lists after adding Noctalia repository"
             return 1
         fi
     fi
+
+    install_required "Installing Boot Splash: ${boot_splash[*]}" \
+        "${boot_splash[@]}" || return 1
 
     install_required "Installing Display manager: ${display_manager[*]}" \
         "${display_manager[@]}" || return 1
@@ -173,36 +191,37 @@ install_de_shell() {
 }
 install_appimage_launcher() {
     local APP_MANAGER_URL="https://github.com/kem-a/AppManager/releases/download/v3.8.0/AppManager-3.8.0-anylinux-${ARCH}.AppImage"
+    
     msg_show "Downloading AppImage Manager"
-    wget -O "$SCRIPT_DIR/.tmp/AppManager-$ARCH.AppImage" "$APP_MANAGER_URL"
 
-    if [ $? -eq 0 ]; then
-        if chmod +x "$SCRIPT_DIR/.tmp/AppManager-$ARCH.AppImage"; then
+    if wget -O "${TEMP_DIR}/AppManager-$ARCH.AppImage" "$APP_MANAGER_URL"; then
+        if chmod +x "${TEMP_DIR}/AppManager-$ARCH.AppImage"; then
             msg_show "Installing AppImage Manager"
-            "$SCRIPT_DIR/.tmp/AppManager-$ARCH.AppImage" install "$SCRIPT_DIR/.tmp/AppManager-$ARCH.AppImage"
-            if [ $? -eq 0 ]; then
+            if "${TEMP_DIR}/AppManager-$ARCH.AppImage" install "${TEMP_DIR}/AppManager-$ARCH.AppImage"; then
                 msg_show "AppImage Manager installed successfully"
                 HAS_APPIMAGE_MANAGER=true
-            else msg_show -e "Error during installation of AppManager, check if the file is valid"; fi
+            else msg_show "Error during installation of AppManager, check if the file is valid"; fi
         
-        else msg_show -e "Could not make AppImage Manager executable"; fi
+        else msg_show "Could not make AppImage Manager executable"; fi
         
-    else msg_show -e "Error during installation of AppManager, check if ${APP_MANAGER_URL} is reachable"; fi
+    else msg_show "Error during installation of AppManager, check if ${APP_MANAGER_URL} is reachable"; fi
+
+    rm -f "${TEMP_DIR}/AppManager-$ARCH.AppImage"
 }
 install_appimages() {
     if [[ "$HAS_APPIMAGE_MANAGER" == true ]]; then
         for url in "${appimages[@]}"; do
-            wget -O "$SCRIPT_DIR/.tmp/App.AppImage" "$url"
-            if [ $? -eq 0 ]; then
-                app-manager install "$SCRIPT_DIR/.tmp/App.AppImage"
-                if [ $? -eq 0 ]; then
-                    msg_show "AppImage $url successfully installed"
+            if wget -O "${TEMP_DIR}/App.AppImage" "$url"; then
+                app-manager install "${TEMP_DIR}/App.AppImage"
+                local INSTALL_STATUS=$?
 
-                    rm -rf "$SCRIPT_DIR/.tmp/App.AppImage"
+                rm -rf "${TEMP_DIR}/App.AppImage"
 
-                else msg_show -e "Error during installation of url, check if the file is valid"; fi
+                if (( INSTALL_STATUS == 0 )); then msg_show "AppImage $url successfully installed"
+
+                else msg_show "Error during installation of ${url}, check if the file is valid"; fi
                 
-            else msg_show -e "Error during installation of url, check if ${url} is reachable"; fi
+            else msg_show "Error during installation of url, check if ${url} is reachable"; fi
         done
 
     else msg_show "No AppImage Manager installed. skiping this part"; fi
@@ -212,18 +231,26 @@ install_flathub() {
 
     msg_show "Adding flathub to system"
     if ! sudo flatpak remote-add --if-not-exists --system flathub "$FLATHUB_REMOTE"; then
-        msg_show "Erro during flathub addition, check if the repo is still reachable"
+        msg_show "Error during Flathub addition"
+        return 1
     fi
+
+    msg_show "Flathub successfully added"
 }
 grub_boot_splash_update() {
     local GRUB_FILE="/etc/default/grub"
     local ALTERADO=false
     local PARAM
 
+    if ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "$GRUB_FILE"; then
+        msg_show "GRUB_CMDLINE_LINUX_DEFAULT was not found"
+        return 1
+    fi
+
     for PARAM in quiet splash; do
         if ! grep -Eq "^GRUB_CMDLINE_LINUX_DEFAULT=.*\b$PARAM\b" "$GRUB_FILE"; then
             if ! sudo sed -i "s/^\(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*\)\"/\1 $PARAM\"/" "$GRUB_FILE"; then
-                msg_show -e "Failed to update GRUB parameter: $PARAM"
+                msg_show "Failed to update GRUB parameter: $PARAM"
                 return 1
             fi
             ALTERADO=true
@@ -231,16 +258,46 @@ grub_boot_splash_update() {
     done
 
     if ! sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=" /GRUB_CMDLINE_LINUX_DEFAULT="/' "$GRUB_FILE"; then
-        msg_show -e "Failed to normalize GRUB_CMDLINE_LINUX_DEFAULT"
+        msg_show "Failed to normalize GRUB_CMDLINE_LINUX_DEFAULT"
         return 1
     fi
 
     if [[ "$ALTERADO" == true ]] && ! sudo update-grub; then
-        msg_show -e "Failed to regenerate GRUB configuration"
+        msg_show "Failed to regenerate GRUB configuration"
         return 1
     fi
 }
+download_wallpapers() { # Not used all creadits to dharmx github repo
+    local PREV_FOLDER=$(pwd)
+    local WPPR_REPO="https://github.com/dharmx/walls.git"
+    local WPPR_TEMP_FOLDER="${TEMP_DIR}/wallpaper"
+    local WPPR_FOLDER="${HOME}/Pictures/Wallpapers"
 
+    msg_show "Downloading nord wallpapers from dharmx git repo"
+
+    if [ ! -d "$WPPR_TEMP_FOLDER" ]; then mkdir -p $WPPR_TEMP_FOLDER; fi
+    if [ ! -d "$WPPR_FOLDER" ]; then mkdir -p $WPPR_FOLDER; fi
+
+    git clone --depth 1 --filter=blob:none --sparse "${WPPR_REPO}" "${WPPR_TEMP_FOLDER}"
+
+    cd "${WPPR_TEMP_FOLDER}"; git sparse-checkout set nord
+
+    mv "${WPPR_TEMP_FOLDER}/nord" "${WPPR_FOLDER}"
+
+    cd "${PREV_FOLDER}"
+
+    msg_show "Wallpapers instaled on ${WPPR_FOLDER}"
+}
+install_default_de_configs() {
+    msg_show "Installing default shell settings to home folder"
+
+    if ! cp -a "${SCRIPT_DIR}/home_folder/." "${HOME}/"; then
+        msg_show "Failed to copy default configurations"
+        return 1
+    fi
+
+    msg_show "Default configs set"
+}
 
 
 msg_show "Debian noctalia shell DE installer"
@@ -252,20 +309,19 @@ fi
 msg_show "At First: Installing Debian updates" && install_updates
 
 msg_show "Installing the desktop enviromment packages"
-
-msg_show "Boot splash install"
-install "${boot_splash[@]}";  if [ ! $? -eq 0 ]; then msg_show -e "Error during installation of: \n${boot_splash[*]}"; exit 1; fi
-
-msg_show "Setting your bios logo as your boot splash"
-sudo plymouth-set-default-theme bgrt
-
-msg_show "Adding to GRUB the setting to enable boot splash on boot"
-if ! grub_boot_splash_update; then
+msg_show "Installing desktop shell packages"
+if ! install_de_shell; then
     exit 1
 fi
 
-msg_show "Installing desktop shell packages"
-if ! install_de_shell; then
+msg_show "Setting your BIOS logo as your boot splash"
+if ! sudo plymouth-set-default-theme bgrt; then
+    msg_show "Failed to configure Plymouth theme"
+    exit 1
+fi
+
+msg_show "Adding to GRUB the setting to enable boot splash on boot"
+if ! grub_boot_splash_update; then
     exit 1
 fi
 
@@ -300,3 +356,22 @@ for script in "$SCRIPT_DIR"/extra_install_scripts/*; do
     "$script"
 done
 
+msg_show "Applying default configs to user session"
+if ! install_default_de_configs; then
+    echo "Error while copyng the settins to the user folder"
+
+    exit 1
+fi
+
+
+
+msg_show "The computer is going to be restarted to finish the installation"
+
+msg_show "Restaring in 5..."
+for i in {5..1}; do echo "$i..."; done
+
+msg_show "Cleaning temp folder and removing script auto boot"
+sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
+rm -rf "${TEMP_DIR}"
+
+sudo reboot

@@ -1,0 +1,109 @@
+[dock]
+active_monitor_only = true
+enabled = true
+icon_shadow = true
+launcher_position = "start"
+margin_edge = 10
+pinned = [ "app.zen_browser.zen", "org.gnome.Nautilus", "org.kde.discover", "com.visualstudio.CodeOSS" ]
+reserve_space = false
+show_dots = true
+smart_auto_hide = true
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@HDMI-2", "lockscreen-login-box@HDMI-A-2" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-2"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "HDMI-2"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-2".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-2"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "HDMI-A-2"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-2".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[shell]
+clipboard_auto_paste = "off"
+clipboard_history_max_entries = 500
+polkit_agent = true
+polkit_colorize_icons = true
+
+    [shell.greeter_sync]
+    auto_sync = true
+
+[theme]
+builtin = "Nord"
+mode = "dark"
+source = "builtin"
+
+    [theme.templates]
+    builtin_ids = [ "alacritty", "gtk3", "gtk4", "kcolorscheme", "qt", "umbriel" ]
+    community_ids = [ "vscode" ]
+
+[wallpaper.automation]
+enabled = true
+recursive = true
+
+[wallpaper.default]
+path = "/home/natha/Pictures/Wallpapers/nord/a_blue_and_grey_background.png"
+
+[wallpaper.last]
+path = "/home/natha/Pictures/Wallpapers/nord/a_blue_and_grey_background.png"
+
+[wallpaper.monitors.HDMI-A-2]
+path = "/home/natha/Pictures/Wallpapers/nord/a_blue_and_grey_background.png"
