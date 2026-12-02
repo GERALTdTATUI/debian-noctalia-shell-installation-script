@@ -5,11 +5,23 @@ DEBIAN_CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
 HAS_APPIMAGE_MANAGER=false
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 INSTALLER_PATH="$SCRIPT_DIR/install.sh"
+
+if ! command -v sudo >/dev/null 2>&1; then
+    echo "Error: sudo is not installed."
+    exit 1
+fi
+
+if ! sudo -v; then
+    echo "Error: sudo privileges are unavailable."
+    exit 1
+fi
+
 RESUME=false
 if [[ "${1:-}" == "--resume" ]]; then RESUME=true; fi
 
 
 
+mkdir -p "$SCRIPT_DIR/.tmp"
 source "$SCRIPT_DIR/packages.list"
 
 msg_show() { echo "$@"; sleep 1; }
@@ -206,22 +218,29 @@ install_flathub() {
 grub_boot_splash_update() {
     local GRUB_FILE="/etc/default/grub"
     local ALTERADO=false
+    local PARAM
 
     for PARAM in quiet splash; do
         if ! grep -Eq "^GRUB_CMDLINE_LINUX_DEFAULT=.*\b$PARAM\b" "$GRUB_FILE"; then
-            sudo sed -i "s/^\(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*\)\"/\1 $PARAM\"/" "$GRUB_FILE"
+            if ! sudo sed -i "s/^\(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*\)\"/\1 $PARAM\"/" "$GRUB_FILE"; then
+                msg_show -e "Failed to update GRUB parameter: $PARAM"
+                return 1
+            fi
             ALTERADO=true
         fi
     done
 
-    sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=" /GRUB_CMDLINE_LINUX_DEFAULT="/' "$GRUB_FILE"
+    if ! sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=" /GRUB_CMDLINE_LINUX_DEFAULT="/' "$GRUB_FILE"; then
+        msg_show -e "Failed to normalize GRUB_CMDLINE_LINUX_DEFAULT"
+        return 1
+    fi
 
-    if [ "$ALTERADO" = true ]; then
-        sudo update-grub
+    if [[ "$ALTERADO" == true ]] && ! sudo update-grub; then
+        msg_show -e "Failed to regenerate GRUB configuration"
+        return 1
     fi
 }
 
-mkdir -p "$SCRIPT_DIR/.tmp"
 
 
 msg_show "Debian noctalia shell DE installer"
@@ -240,7 +259,10 @@ install "${boot_splash[@]}";  if [ ! $? -eq 0 ]; then msg_show -e "Error during 
 msg_show "Setting your bios logo as your boot splash"
 sudo plymouth-set-default-theme bgrt
 
-msg_show "Adding to GRUB the setting to enable boot splash on boot" && grub_boot_splash_update
+msg_show "Adding to GRUB the setting to enable boot splash on boot"
+if ! grub_boot_splash_update; then
+    exit 1
+fi
 
 msg_show "Installing desktop shell packages"
 if ! install_de_shell; then
