@@ -1,5 +1,5 @@
 # 0. Essential
-http_requesters=(
+essential=(
     wget
     curl
     git
@@ -80,16 +80,21 @@ software_managers=(
     flatpak
     fuse
     fuse3
+    # snap # pure trash, but you can install it if you want
 )
 
 software_stores=(
     plasma-discover
+    plasma-discover-backend-flatpak
+    # gnome-software # I reckon is the most beatiful, but discover is faster to me
+    # bazaar # Best one I've ever used, but discover serves its porpuse with plus'es
 )
 
 software_extras=(
     alacritty
-    nautilus
+    nemo
     file-roller
+    resources
     bat
     eza
     sshfs

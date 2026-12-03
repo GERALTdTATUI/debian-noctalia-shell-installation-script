@@ -45,8 +45,8 @@ install_required() {
 }
 
 install_essential() {
-    install_required "Installing essential software: ${http_requesters[*]}" \
-        "${http_requesters[@]}" || return 1
+    install_required "Installing essential software: ${essential[*]}" \
+        "${essential[@]}" || return 1
 
     msg_show "All essential software was successfully installed"
 }
@@ -166,6 +166,9 @@ install_de_shell() {
 
     install_required "Installing Display manager: ${display_manager[*]}" \
         "${display_manager[@]}" || return 1
+
+    msg_show "Allow the user to sync noctalia settings to greeter without password"
+    noctalia-greeter passwordless-sync enable $USER
 
     install_required "Installing Window compositor: ${window_compositor[*]}" \
         "${window_compositor[@]}" || return 1
