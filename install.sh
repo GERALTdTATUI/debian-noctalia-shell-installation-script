@@ -320,6 +320,9 @@ install_default_de_configs() {
         return 1
     fi
 
+    msg_show "Adding fastfetch to run at tty login"
+    echo "fastfetch" >> "$HOME/.bashrc"
+
     msg_show "Default configs set"
 }
 
