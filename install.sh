@@ -189,6 +189,13 @@ install_de_shell() {
 
     msg_show "Desktop Enviromment successfully installed"
 }
+configure_plymouth_theme() {
+    if ! sudo plymouth-set-default-theme -R bgrt; then
+        msg_show "Failed to configure Plymouth theme"
+        return 1
+    fi
+}
+
 install_appimage_launcher() {
     local APP_MANAGER_URL="https://github.com/kem-a/AppManager/releases/download/v3.8.0/AppManager-3.8.0-anylinux-${ARCH}.AppImage"
     
@@ -300,78 +307,77 @@ install_default_de_configs() {
 }
 
 
-msg_show "Debian noctalia shell DE installer"
+if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
+    msg_show "Debian noctalia shell DE installer"
 
-if [[ "$RESUME" != true ]]; then
-    msg_show "Press enter to begin the installation" && read -r
+    if [[ "$RESUME" != true ]]; then
+        msg_show "Press enter to begin the installation" && read -r
+    fi
+
+    msg_show "At First: Installing Debian updates" && install_updates
+
+    msg_show "Installing the desktop enviromment packages"
+    msg_show "Installing desktop shell packages"
+    if ! install_de_shell; then
+        exit 1
+    fi
+
+    msg_show "Setting your BIOS logo as your boot splash"
+    if ! configure_plymouth_theme; then exit 1; fi
+
+    msg_show "Adding to GRUB the setting to enable boot splash on boot"
+    if ! grub_boot_splash_update; then
+        exit 1
+    fi
+
+    msg_show "Installing extra software managers"
+    install "${software_managers[@]}"
+
+    msg_show "Installing flathub" && install_flathub
+
+    msg_show "Installing AppImage Manager" && install_appimage_launcher
+
+    msg_show "Installing Software Stores: ${software_stores[*]}"
+    install "${software_stores[@]}"
+
+    msg_show "Installing extra softwares: ${software_extras[*]}"
+    install "${software_extras[@]}"
+
+    msg_show "Installing extra Flatpaks"
+    flatpak install --noninteractive "${flatpaks[@]}"
+
+    msg_show "Installing extra AppImages" && install_appimages
+
+    msg_show "Installing extra softwares that came from custom scripts: ${installed_through_command[*]}"
+    for command in "${installed_through_command[@]}"; do
+        msg_show "Running command $command"
+        bash -c "$command"
+    done
+
+    msg_show "Installing extras softwares/features from scripts folder"
+    for script in "$SCRIPT_DIR"/extra_install_scripts/*; do
+        [[ -f "$script" ]] || continue
+        msg_show "Running script $script"
+        "$script"
+    done
+
+    msg_show "Applying default configs to user session"
+    if ! install_default_de_configs; then
+        echo "Error while copyng the settins to the user folder"
+
+        exit 1
+    fi
+
+
+
+    msg_show "The computer is going to be restarted to finish the installation"
+
+    msg_show "Restaring in 5..."
+    for i in {5..1}; do echo "$i..."; done
+
+    msg_show "Cleaning temp folder and removing script auto boot"
+    sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
+    rm -rf "${TEMP_DIR}"
+
+    sudo reboot
 fi
-
-msg_show "At First: Installing Debian updates" && install_updates
-
-msg_show "Installing the desktop enviromment packages"
-msg_show "Installing desktop shell packages"
-if ! install_de_shell; then
-    exit 1
-fi
-
-msg_show "Setting your BIOS logo as your boot splash"
-if ! sudo plymouth-set-default-theme bgrt; then
-    msg_show "Failed to configure Plymouth theme"
-    exit 1
-fi
-
-msg_show "Adding to GRUB the setting to enable boot splash on boot"
-if ! grub_boot_splash_update; then
-    exit 1
-fi
-
-msg_show "Installing extra software managers"
-install "${software_managers[@]}"
-
-msg_show "Installing flathub" && install_flathub
-
-msg_show "Installing AppImage Manager" && install_appimage_launcher
-
-msg_show "Installing Software Stores: ${software_stores[*]}"
-install "${software_stores[@]}"
-
-msg_show "Installing extra softwares: ${software_extras[*]}"
-install "${software_extras[@]}"
-
-msg_show "Installing extra Flatpaks"
-flatpak install --noninteractive "${flatpaks[@]}"
-
-msg_show "Installing extra AppImages" && install_appimages
-
-msg_show "Installing extra softwares that came from custom scripts: ${installed_through_command[*]}"
-for command in "${installed_through_command[@]}"; do
-    msg_show "Running command $command"
-    bash -c "$command"
-done
-
-msg_show "Installing extras softwares/features from scripts folder"
-for script in "$SCRIPT_DIR"/extra_install_scripts/*; do
-    [[ -f "$script" ]] || continue
-    msg_show "Running script $script"
-    "$script"
-done
-
-msg_show "Applying default configs to user session"
-if ! install_default_de_configs; then
-    echo "Error while copyng the settins to the user folder"
-
-    exit 1
-fi
-
-
-
-msg_show "The computer is going to be restarted to finish the installation"
-
-msg_show "Restaring in 5..."
-for i in {5..1}; do echo "$i..."; done
-
-msg_show "Cleaning temp folder and removing script auto boot"
-sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
-rm -rf "${TEMP_DIR}"
-
-sudo reboot
