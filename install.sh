@@ -89,6 +89,9 @@ install_updates() {
         install_firmware || exit 1
         install_essential || exit 1
 
+        msg_show "Setting your BIOS logo as your boot splash"
+        grub_boot_splash_update || exit 1
+
         msg_show "The computer is going to be restarted to apply all updates and firmware"
         msg_show "The script gonna continue on your next login on bash"
 
@@ -168,7 +171,7 @@ install_de_shell() {
         "${display_manager[@]}" || return 1
 
     msg_show "Allow the user to sync noctalia settings to greeter without password"
-    noctalia-greeter passwordless-sync enable $USER
+    sudo noctalia-greeter passwordless-sync enable $USER
 
     install_required "Installing Window compositor: ${window_compositor[*]}" \
         "${window_compositor[@]}" || return 1
@@ -339,14 +342,6 @@ if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     msg_show "Installing the desktop enviromment packages"
     msg_show "Installing desktop shell packages"
     if ! install_de_shell; then
-        exit 1
-    fi
-
-    msg_show "Setting your BIOS logo as your boot splash"
-    if ! configure_plymouth_theme; then exit 1; fi
-
-    msg_show "Adding to GRUB the setting to enable boot splash on boot"
-    if ! grub_boot_splash_update; then
         exit 1
     fi
 
