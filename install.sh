@@ -204,7 +204,7 @@ install_appimage_launcher() {
     if wget -O "${TEMP_DIR}/AppManager-$ARCH.AppImage" "$APP_MANAGER_URL"; then
         if chmod +x "${TEMP_DIR}/AppManager-$ARCH.AppImage"; then
             msg_show "Installing AppImage Manager"
-            if "${TEMP_DIR}/AppManager-$ARCH.AppImage" install "${TEMP_DIR}/AppManager-$ARCH.AppImage"; then
+            if xvfb-run "${TEMP_DIR}/AppManager-$ARCH.AppImage" install "${TEMP_DIR}/AppManager-$ARCH.AppImage"; then
                 msg_show "AppImage Manager installed successfully"
                 HAS_APPIMAGE_MANAGER=true
             else msg_show "Error during installation of AppManager, check if the file is valid"; fi
@@ -217,9 +217,15 @@ install_appimage_launcher() {
 }
 install_appimages() {
     if [[ "$HAS_APPIMAGE_MANAGER" == true ]]; then
+        local APP_MANAGER_BIN="app-manager"
+
+        if ! command -v "$APP_MANAGER_BIN"; then
+            APP_MANAGER_BIN="$HOME/Applications/AppManager";
+        fi
+
         for url in "${appimages[@]}"; do
             if wget -O "${TEMP_DIR}/App.AppImage" "$url"; then
-                app-manager install "${TEMP_DIR}/App.AppImage"
+                xvfb-run $APP_MANAGER_BIN install "${TEMP_DIR}/App.AppImage"
                 local INSTALL_STATUS=$?
 
                 rm -rf "${TEMP_DIR}/App.AppImage"
@@ -248,6 +254,14 @@ grub_boot_splash_update() {
     local GRUB_FILE="/etc/default/grub"
     local ALTERADO=false
     local PARAM
+
+    if ! command -v "plymouth"; then
+        msg_show "Plymoouth isn't installed, installing first to apply boot splash"
+        install_required "Installing Boot Splash: ${boot_splash[*]}" \
+            "${boot_splash[@]}" || return 1
+            
+        if ! configure_plymouth_theme; then exit 1; fi
+    fi
 
     if ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "$GRUB_FILE"; then
         msg_show "GRUB_CMDLINE_LINUX_DEFAULT was not found"

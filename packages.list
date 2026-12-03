@@ -5,6 +5,7 @@ http_requesters=(
     git
     gpg
     rsync
+    xvfb
 )
 
 general_firmware=(
