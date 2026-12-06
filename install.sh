@@ -18,14 +18,16 @@ if ! sudo -v; then
     exit 1
 fi
 
-RESUME=false
-if [[ "${1:-}" == "--resume" ]]; then RESUME=true; fi
+if [ "$EUID" -eq 0 ]; then
+    echo "This script must be run without sudo. It will ask for your password when needed."
+    exit 1
+fi
 
 
 
 source "$SCRIPT_DIR/packages.list"
 
-msg_show() { echo -e "$@"; sleep 1; }
+msg_show() { echo -e "\n$@"; sleep 1; }
 install() { sudo apt install -y "$@"; }
 install_required() {
     local description="$1"
@@ -71,13 +73,8 @@ install_firmware() {
     msg_show "All firmware was successfully installed"
 }
 install_updates() {
-    if [ -f "${TEMP_DIR}/up2date" ]; then
-        msg_show "The computer is up to date. Continuing..."
-        sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
-        rm -f "${TEMP_DIR}/up2date"
-
-    else
-        
+        msg_show "Adding non-free repos to apt sources"
+        enable_nonfree_repos || exit 1
 
         if ! sudo apt update || ! sudo apt upgrade -y; then
             msg_show "Updates failed to complete, check your network settings"
@@ -91,32 +88,6 @@ install_updates() {
 
         msg_show "Setting your BIOS logo as your boot splash"
         grub_boot_splash_update || exit 1
-
-        msg_show "The computer is going to be restarted to apply all updates and firmware"
-        msg_show "The script gonna continue on your next login on bash"
-
-        msg_show "Restaring in 5..."
-        for i in {5..1}; do echo "$i..."; done
-
-
-        if ! grep -Fq "# BEGIN NOCTALIA INSTALLER" "$HOME/.bashrc"; then
-            cat >> "$HOME/.bashrc" <<EOF
-# BEGIN NOCTALIA INSTALLER
-if [[ -f "${TEMP_DIR}/up2date" ]]; then
-    "$INSTALLER_PATH" --resume
-fi
-# END NOCTALIA INSTALLER
-EOF
-        fi
-
-        if touch "${TEMP_DIR}/up2date"; then
-            sudo reboot
-            exit $?
-        else
-            msg_show "Could not create the update marker"
-            exit 1
-        fi
-    fi
 }
 install_de_shell() {
     local SOURCE_FILE="/etc/apt/sources.list.d/noctalia-"
@@ -170,9 +141,6 @@ install_de_shell() {
     install_required "Installing Display manager: ${display_manager[*]}" \
         "${display_manager[@]}" || return 1
 
-    msg_show "Allow the user to sync noctalia settings to greeter without password"
-    sudo noctalia-greeter passwordless-sync enable $USER
-
     install_required "Installing Window compositor: ${window_compositor[*]}" \
         "${window_compositor[@]}" || return 1
 
@@ -188,10 +156,13 @@ install_de_shell() {
         "${desktop_portal_integration[@]}" || return 1
 
     install_required "GTK Platform: ${gtk_platform_integration[*]}" \
-        "${gtk_platform_integration[@]}" --no-install-recommends || return 1
+        "${gtk_platform_integration[@]}" || return 1
 
     install_required "QT Platform: ${qt6_platform_integration[*]}" \
-        "${qt6_platform_integration[@]}" --no-install-recommends || return 1
+        "${qt6_platform_integration[@]}" || return 1
+
+    msg_show "Allow the user to sync noctalia settings to greeter without password"
+    sudo noctalia-greeter passwordless-sync enable $USER
 
     msg_show "Desktop Enviromment successfully installed"
 }
@@ -248,13 +219,15 @@ install_appimages() {
 install_flathub() {
     local FLATHUB_REMOTE="https://dl.flathub.org/repo/flathub.flatpakrepo"
 
-    msg_show "Adding flathub to system"
-    if ! sudo flatpak remote-add --if-not-exists --system flathub "$FLATHUB_REMOTE"; then
-        msg_show "Error during Flathub addition"
-        return 1
-    fi
+    for i in {1..3}; do
+        msg_show "Adding flathub to system (Attemp ${i})"
+        if sudo flatpak remote-add --if-not-exists --system flathub "$FLATHUB_REMOTE"; then
+            msg_show "Flathub successfully added"
+            return 1
+        fi
+    done
 
-    msg_show "Flathub successfully added"
+    msg_show "Error during Flathub addition"
 }
 grub_boot_splash_update() {
     local GRUB_FILE="/etc/default/grub"
@@ -294,7 +267,7 @@ grub_boot_splash_update() {
         return 1
     fi
 }
-download_wallpapers() { # Not used all creadits to dharmx github repo
+download_wallpapers() { # Not used all credits to dharmx github repo
     local PREV_FOLDER=$(pwd)
     local WPPR_REPO="https://github.com/dharmx/walls.git"
     local WPPR_TEMP_FOLDER="${TEMP_DIR}/wallpaper"
@@ -323,8 +296,15 @@ install_default_de_configs() {
         return 1
     fi
 
+    if command -v "flatpak"; then
+        msg_show "Applying noctalia theme to flatpak applications system-wide"
+        flatpak --user override --filesystem=xdg-data/themes:ro || return 1
+        flatpak --user override --filesystem=xdg-config/gtk-3.0:ro || return 1
+        flatpak --user override --filesystem=xdg-config/gtk-4.0:ro || return 1
+    fi
+
     msg_show "Adding fastfetch to run at tty login"
-    echo "fastfetch" >> "$HOME/.bashrc"
+    echo "fastfetch" >> "$HOME/.bashrc" || return 1
 
     msg_show "Default configs set"
 }
@@ -333,9 +313,8 @@ install_default_de_configs() {
 if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     msg_show "Debian noctalia shell DE installer"
 
-    if [[ "$RESUME" != true ]]; then
         msg_show "Press enter to begin the installation" && read -r
-    fi
+
 
     msg_show "At First: Installing Debian updates" && install_updates
 
@@ -348,19 +327,20 @@ if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     msg_show "Installing extra software managers"
     install "${software_managers[@]}"
 
-    msg_show "Installing flathub" && install_flathub
-
-    msg_show "Installing AppImage Manager" && install_appimage_launcher
-
     msg_show "Installing Software Stores: ${software_stores[*]}"
     install "${software_stores[@]}"
 
     msg_show "Installing extra softwares: ${software_extras[*]}"
     install "${software_extras[@]}"
 
-    msg_show "Installing extra Flatpaks"
-    flatpak install --noninteractive "${flatpaks[@]}"
+    msg_show "Installing extra softwares without its recommend packages: ${software_extras_without_recommends[*]}"
+    install "${software_extras_without_recommends[@]}" --no-install-recommends
 
+    msg_show "Installing flathub" && install_flathub
+    msg_show "Installing extra Flatpaks"
+    flatpak install --system --noninteractive "${flatpaks[@]}"
+
+    msg_show "Installing AppImage Manager" && install_appimage_launcher
     msg_show "Installing extra AppImages" && install_appimages
 
     msg_show "Installing extra softwares that came from custom scripts: ${installed_through_command[*]}"
@@ -370,7 +350,7 @@ if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     done
 
     msg_show "Installing extras softwares/features from scripts folder"
-    for script in "$SCRIPT_DIR"/extra_install_scripts/*; do
+    for script in "$SCRIPT_DIR"/extra_install_scripts/*.sh; do
         [[ -f "$script" ]] || continue
         msg_show "Running script $script"
         "$script"
@@ -388,10 +368,9 @@ if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     msg_show "The computer is going to be restarted to finish the installation"
 
     msg_show "Restaring in 5..."
-    for i in {5..1}; do echo "$i..."; done
+    for i in {5..1}; do echo "$i..." && sleep 1; done
 
     msg_show "Cleaning temp folder and removing script auto boot"
-    sed -i '/# BEGIN NOCTALIA INSTALLER/,/# END NOCTALIA INSTALLER/d' "$HOME/.bashrc"
     rm -rf "${TEMP_DIR}"
 
     sudo reboot
