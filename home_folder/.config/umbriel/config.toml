@@ -208,6 +208,12 @@ follows_mouse = "sloppy"
 # Applications and session
 "Mod+Return" = {action = "spawn alacritty", repeat = false}
 "Mod" = "spawn noctalia msg panel-toggle launcher"
+"Alt+Tab" = "spawn noctalia msg window-switcher hold"
+"Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
+"Print" = "spawn noctalia msg screenshot-region"
+"Ctrl+Print" = "spawn noctalia msg screenshot-fullscreen"
+"Shift+Print" = "spawn niri msg action screenshot-window --path ~/Pictures/Screenshots/screenshot_$(date +'%4Y%m%d_%H%M%S')-region.png"
+# "Print+Ctrl+Shift" = "noctalia msg plugin noctalia/screen_recorder:service all toggle portal"
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Escape" = "session-quit"
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }

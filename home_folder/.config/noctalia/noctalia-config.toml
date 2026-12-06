@@ -4,7 +4,17 @@ enabled = true
 icon_shadow = true
 launcher_position = "start"
 margin_edge = 10
-pinned = [ "app.zen_browser.zen", "org.gnome.Nautilus", "org.kde.discover", "com.visualstudio.CodeOSS" ]
+pinned = [
+    "app.zen_browser.zen",
+    "org.chromium.Chromium",
+    "dev.noctalia.luciole",
+    "com.discordapp.Discord",
+    "io.anytype.anytype",
+    "com.visualstudio.CodeOSS",
+    "org.kde.discover",
+    "steam",
+    "com.unicornsonlsd.finamp"
+]
 reserve_space = false
 show_dots = true
 smart_auto_hide = true
@@ -92,7 +102,7 @@ mode = "dark"
 source = "builtin"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "gtk3", "gtk4", "kcolorscheme", "qt", "umbriel" ]
+    builtin_ids = [ "alacritty", "gtk3", "gtk4", "kcolorscheme", "luciole", "qt", "umbriel" ]
     community_ids = [ "vscode" ]
 
 [wallpaper.automation]
