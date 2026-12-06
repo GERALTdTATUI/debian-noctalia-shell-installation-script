@@ -46,6 +46,37 @@ install_required() {
     fi
 }
 
+enable_nonfree_repos() {
+    local sources_old="/etc/apt/sources.list"
+    local sources_new="/etc/apt/sources.list.d/debian.sources"
+
+    if [ "$DEBIAN_CODENAME" != "trixie" ] && [ "$DEBIAN_CODENAME" != "forky" ]; then
+        msg_show "Non debian distro, skipping non-free repos addition"
+        return 0
+    fi
+
+    # Formato tradicional: sources.list
+    if [[ -f "$sources_old" ]]; then
+        sudo sed -i -E \
+            '/^[[:space:]]*deb(-src)?[[:space:]]/ {
+                /(^|[[:space:]])(contrib|non-free)([[:space:]]|$)/! s/$/ contrib non-free/
+            }' "$sources_old" || return 1
+    fi
+
+    # Formato deb822: arquivos .sources
+    if [[ -f "$sources_new" ]]; then
+        sudo sed -i -E '/^Components:/ {
+            /(^|[[:space:]])contrib([[:space:]]|$)/! s/$/ contrib/
+            /(^|[[:space:]])non-free([[:space:]]|$)/! s/$/ non-free/
+            /(^|[[:space:]])non-free-firmware([[:space:]]|$)/! s/$/ non-free-firmware/
+        }' "$sources_new" || return 1
+    fi
+
+    if ! sudo apt update; then
+        msg_show "Repository refresh failed"
+        exit 1
+    fi
+}
 install_essential() {
     install_required "Installing essential software: ${essential[*]}" \
         "${essential[@]}" || return 1
@@ -73,36 +104,25 @@ install_firmware() {
     msg_show "All firmware was successfully installed"
 }
 install_updates() {
-        msg_show "Adding non-free repos to apt sources"
-        enable_nonfree_repos || exit 1
+    msg_show "Adding non-free repos to apt sources"
+    enable_nonfree_repos || exit 1
 
-        if ! sudo apt update || ! sudo apt upgrade -y; then
-            msg_show "Updates failed to complete, check your network settings"
-            exit 1
-        fi
+    if ! sudo apt update || ! sudo apt upgrade -y; then
+        msg_show "Updates failed to complete, check your network settings"
+        exit 1
+    fi
 
-        msg_show "Update completed successfully"
-        
-        install_firmware || exit 1
-        install_essential || exit 1
+    msg_show "Update completed successfully"
+    
+    install_firmware || exit 1
+    install_essential || exit 1
 
-        msg_show "Setting your BIOS logo as your boot splash"
-        grub_boot_splash_update || exit 1
+    msg_show "Setting your BIOS logo as your boot splash"
+    grub_boot_splash_update || exit 1
 }
 install_de_shell() {
     local SOURCE_FILE="/etc/apt/sources.list.d/noctalia-"
-    local SF_CODENAME
-
-    case "$DEBIAN_CODENAME" in
-        forky|sid) SF_CODENAME="unstable.sources" ;;
-        trixie)    SF_CODENAME="trixie.sources" ;;
-        resolute)  SF_CODENAME="resolute.sources" ;;
-        stonking)  SF_CODENAME="stonking.sources" ;;
-        *)
-            msg_show "Incompatible version: $DEBIAN_CODENAME"
-            return 1
-            ;;
-    esac
+    local SF_CODENAME="unstable.sources"
 
     if [ ! -f "$SOURCE_FILE$SF_CODENAME" ]; then
         msg_show "No noctalia repo was found, adding the repo"
@@ -313,8 +333,15 @@ install_default_de_configs() {
 if [[ "${NOCTALIA_FUNCTIONS_ONLY:-false}" != true ]]; then
     msg_show "Debian noctalia shell DE installer"
 
-        msg_show "Press enter to begin the installation" && read -r
+    msg_show "Press enter to begin the installation" && read -r
 
+    case "$DEBIAN_CODENAME" in
+        forky|sid) SF_CODENAME="unstable.sources" ;;
+        *)
+            msg_show "Incompatible version: $DEBIAN_CODENAME"
+            exit 1
+            ;;
+    esac
 
     msg_show "At First: Installing Debian updates" && install_updates
 
