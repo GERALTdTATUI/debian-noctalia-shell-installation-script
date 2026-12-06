@@ -1,0 +1,34 @@
+#!/bin/bash
+set -o pipefail
+
+TEMP_FOLDER="$(mktemp -d)"
+TEMP_DEB="${TEMP_FOLDER}/extension.deb"
+
+cleanup() {
+    echo "Cleaning script archieves"
+    rm -rf $TEMP_FOLDER
+}
+trap cleanup EXIT
+
+
+echo "Nautilus any terminal extension"
+
+echo "Donwloading .deb package"
+
+if ! wget -qO $TEMP_DEB https://github.com/Stunkymonkey/nautilus-open-any-terminal/releases/download/0.8.3/nautilus-extension-any-terminal_0.8.3-1_all.deb; then
+    echo "Error while downloading nautilus-extension"
+    exit 1
+fi
+
+echo "Installing Nautilus extension"
+
+if ! sudo apt install "${TEMP_DEB}" -y; then
+    echo "Error during installation of Nautilus extension, check if the repo still reachable"
+    exit 1
+fi
+
+echo "Configuring gtk settings to recognize the extension"
+glib-compile-schemas /usr/share/glib-2.0/schemas
+gsettings set com.github.stunkymonkey.nautilus-open-any-terminal terminal alacritty
+
+exit 0
