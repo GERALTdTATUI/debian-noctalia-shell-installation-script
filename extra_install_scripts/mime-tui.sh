@@ -24,14 +24,14 @@ sudo cp target/release/mime-tui /usr/local/bin/
 
 
 
-cd $TEMP_DIR
+cd $TEMP_FOLDER
 
 if ! git clone https://github.com/bcorrigan/mime-tui; then
     echo "Erro while downloading the extention repo"
     exit 1
 fi
 
-cd "${TEMP_DIR}/mime-tui"
+cd "${TEMP_FOLDER}/mime-tui"
 
 if ! cargo build --release; then
     echo "Error compiling the mime-tui project"

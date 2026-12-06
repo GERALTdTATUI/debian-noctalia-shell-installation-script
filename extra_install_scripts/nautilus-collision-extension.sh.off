@@ -14,14 +14,14 @@ echo "Nautilus collision extension"
 
 echo "Donwloading extension repo"
 
-cd $TEMP_DIR
+cd $TEMP_FOLDER
 
 if ! git clone https://github.com/GeopJr/Collision.git; then
     echo "Erro while downloading the extention repo"
     exit 1
 fi
 
-cd "${TEMP_DIR}/Collision"
+cd "${TEMP_FOLDER}/Collision"
 
 if ! dpkg -l | grep -q "nautilus-python" || ! dpkg -l | grep -q "make"; then
     echo "nautilus extension dependencies not installed"

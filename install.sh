@@ -243,11 +243,12 @@ install_flathub() {
         msg_show "Adding flathub to system (Attemp ${i})"
         if sudo flatpak remote-add --if-not-exists --system flathub "$FLATHUB_REMOTE"; then
             msg_show "Flathub successfully added"
-            return 1
+            return 0
         fi
     done
 
     msg_show "Error during Flathub addition"
+    return 1
 }
 grub_boot_splash_update() {
     local GRUB_FILE="/etc/default/grub"
