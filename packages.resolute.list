@@ -1,0 +1,175 @@
+# Pré-requisito no Ubuntu: garantir repositórios universe/multiverse e repo da Noctalia
+# Para 26.04 (Resolute): https://noctalia.dev
+# Para 26.10 (Stonking): https://noctalia.dev
+
+# 0. Essential
+essential=(
+    wget
+    curl
+    git
+    gpg
+    rsync
+    xvfb
+)
+
+general_firmware=(
+    # linux-firmware # Equivalente ao firmware-linux + nonfree no Ubuntu
+)
+
+network_firmware=(
+    network-manager
+    bluetooth
+    rfkill
+    # blueman
+    bluez
+    bluez-tools
+)
+
+graphics_firmware=(
+    libglx-mesa0
+    libegl-mesa0
+    libgbm1
+    mesa-vulkan-drivers
+    mesa-libgallium # Substitui mesa-va-drivers e mesa-vdpau-drivers
+    libegl1
+)
+
+# 1. Essential shell packs
+boot_splash=(
+    plymouth
+    plymouth-themes
+)
+
+display_manager=(
+    noctalia-greeter # via repo oficial noctalia
+)
+
+window_compositor=(
+    umbriel # via repo oficial noctalia
+)
+
+desktop_shell=(
+    noctalia # via repo oficial noctalia
+)
+
+# 2. Desktop integrations
+desktop_security_integration=(
+    pkexec # needed to enable noctalia greeter theme auto sync
+    polkitd
+    gnome-keyring
+)
+
+desktop_portal_integration=(
+    xdg-desktop-portal
+    xdg-desktop-portal-gtk
+    xdg-desktop-portal-umbriel # via repo oficial noctalia
+)
+
+gtk_platform_integration=(
+    libgtk-3-0t64 # Renomeado no Ubuntu (transição time_t 64-bit)
+    libgtk-4-1
+    adwaita-icon-theme
+    adwaita-icon-theme-legacy
+)
+
+qt6_platform_integration=(
+    plasma-integration
+    qt6-gtk-platformtheme
+    qtwayland5
+    qt6-wayland
+    adwaita-qt
+    adwaita-qt6
+)
+
+software_managers=(
+    flatpak
+    fuse3
+    libfuse2t64 # Substitui o antigo 'fuse' caso você use AppImages
+    # snap
+)
+
+software_stores=(
+    plasma-discover
+    plasma-discover-backend-flatpak
+    # gnome-software
+)
+
+software_extras=(
+    alacritty
+    luciole # via repo oficial noctalia
+    file-roller
+    resources # Disponível nativamente no repositório 'main' desde o 26.04
+    bat
+    eza
+    sshfs
+    fastfetch
+    htop
+    iperf3
+    docker.io
+    docker-compose-v2 # Substitui o antigo docker-compose
+    gnome-boxes
+    gnome-disk-utility
+    timeshift
+    wayland-protocols
+    7zip
+    # baobab
+    # codium
+    distrobox
+    exfatprogs
+    ffmpeg
+    gamemode
+    gnome-text-editor
+    xz-utils
+    xfsprogs
+    xdg-utils
+    unrar # Requer o repositório 'multiverse' ativado
+    unzip
+    ttf-mscorefonts-installer # Requer o repositório 'multiverse' ativado
+    traceroute
+    showtime # Disponível nativamente no repositório 'main' desde o 26.04
+    seahorse
+    remmina
+    ntfs-3g
+)
+
+software_extras_without_recommends=(
+    # nautilus
+    # nautilus-share
+    # nautilus-admin
+    # nautilus-image-converter
+    # nautilus-extension-any-terminal # installed via extra script
+    # nautilus-my-computer
+)
+
+flatpaks=(
+    app.zen_browser.zen
+    org.chromium.Chromium
+    com.discordapp.Discord
+    com.github.tchx84.Flatseal
+    com.github.wwmm.easyeffects
+    com.heroicgameslauncher.hgl
+    com.moonlight_stream.Moonlight
+    com.ranfdev.DistroShelf
+    com.rtosta.zapzap
+    com.unicornsonlsd.finamp
+    com.vysp3r.ProtonPlus
+    dev.geopjr.Collision
+    io.anytype.anytype
+    io.github.radiolamp.mangojuice
+    org.angryip.ipscan
+    org.gnome.Decibels
+    org.gnome.Snapshot
+    org.localsend.localsend_app
+    org.pipewire.Helvum
+    org.pvermeer.WebAppHub
+    org.qbittorrent.qBittorrent
+)
+
+appimages=(
+    # "https://gitlab.com/api/v4/projects/89111481/packages/generic/freegosy/0.6.1-nightly-65-g01982da/Freegosy-0.6.1-nightly-65-linux-x86_64.AppImage"
+)
+
+installed_through_command=(
+    "curl -sSL https://raw.githubusercontent.com/dMopp/umbrielmod/main/install.sh | bash -s -- --install --yes" # Umbrielmod - gui tool to customize umbriel
+    # "curl -fsSL https://raw.githubusercontent.com/yannmasoch/nautilus-my-computer/main/install.sh | sh" # Nautilus my terminal - custom extention to nautilus
+)

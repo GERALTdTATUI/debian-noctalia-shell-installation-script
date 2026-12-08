@@ -1,0 +1,175 @@
+# 0. Essential
+essential=(
+    wget
+    curl
+    git
+    gpg
+    rsync
+    xvfb
+)
+
+general_firmware=(
+    # firmware-linux #Only use if needed
+    # firmware-linux-nonfree #Only use if needed
+)
+
+network_firmware=(
+    network-manager
+    bluetooth
+    rfkill
+    # blueman
+    bluez
+    bluez-tools
+)
+
+graphics_firmware=(
+    libglx-mesa0
+    libegl-mesa0
+    libgbm1
+    mesa-vulkan-drivers
+    mesa-va-drivers
+    mesa-vdpau-drivers
+    libegl1
+)
+
+# 1. Essential shell packs
+boot_splash=(
+    plymouth
+    plymouth-themes
+)
+
+display_manager=(
+    noctalia-greeter #need noctalia third party repo
+)
+
+window_compositor=(
+    umbriel #need noctalia third party repo
+)
+
+desktop_shell=(
+    noctalia #need noctalia third party repo
+)
+
+# 2. Desktop integrations
+desktop_security_integration=(
+    pkexec # needed to enable noctalia greeter theme auto sync
+    polkitd
+    gnome-keyring
+)
+
+desktop_portal_integration=(
+    xdg-desktop-portal
+    xdg-desktop-portal-gtk
+    xdg-desktop-portal-umbriel #need noctalia third party repo
+)
+
+gtk_platform_integration=(
+    libgtk-3-0
+    libgtk-4-1
+    adwaita-icon-theme
+    adwaita-icon-theme-legacy
+)
+
+qt6_platform_integration=(
+    plasma-integration
+    qt6-gtk-platformtheme
+    qtwayland5
+    qt6-wayland
+    adwaita-qt
+    adwaita-qt6
+)
+
+software_managers=(
+    flatpak
+    fuse
+    fuse3
+    # snap # pure trash, but you can install it if you want
+)
+
+software_stores=(
+    plasma-discover
+    plasma-discover-backend-flatpak
+    # gnome-software # I reckon is the most beatiful, but discover is faster to me
+    # bazaar # Best one I've ever used, but discover serves its porpuse with plus'es
+)
+
+software_extras=(
+    alacritty
+    luciole #need noctalia third party repo
+    file-roller
+    resources
+    bat
+    eza
+    sshfs
+    fastfetch
+    htop
+    iperf3
+    docker.io
+    docker-compose
+    gnome-boxes
+    gnome-disk-utility
+    timeshift
+    wayland-protocols
+    7zip
+    # baobab
+    # codium # installed via extra-scripts
+    distrobox
+    exfatprogs
+    ffmpeg
+    gamemode
+    gnome-text-editor
+    xz-utils
+    xfsprogs
+    xdg-utils
+    unrar
+    unzip
+    ttf-mscorefonts-installer
+    traceroute
+    showtime
+    seahorse
+    remmina
+    ntfs-3g
+    # nextcloud-iffice-nextcloudoffice #installed via extra-scripts
+)
+
+software_extras_without_recommends=(
+    # nautilus
+    # nautilus-share
+    # nautilus-admin
+    # nautilus-image-converter
+    # nautilus-extension-any-terminal # installed via extra script
+    # nautilus-my-computer
+)
+
+flatpaks=(
+    app.zen_browser.zen
+    org.chromium.Chromium
+    com.discordapp.Discord
+    com.github.tchx84.Flatseal
+    com.github.wwmm.easyeffects
+    com.heroicgameslauncher.hgl
+    com.moonlight_stream.Moonlight
+    com.ranfdev.DistroShelf
+    com.rtosta.zapzap
+    com.unicornsonlsd.finamp
+    com.vysp3r.ProtonPlus
+    dev.geopjr.Collision
+    io.anytype.anytype
+    io.github.radiolamp.mangojuice
+    org.angryip.ipscan
+    org.gnome.Decibels
+    org.gnome.Snapshot
+    org.localsend.localsend_app
+    org.pipewire.Helvum
+    org.pvermeer.WebAppHub
+    org.qbittorrent.qBittorrent
+)
+
+appimages=(
+    # "https://gitlab.com/api/v4/projects/89111481/packages/generic/freegosy/0.6.1-nightly-65-g01982da/Freegosy-0.6.1-nightly-65-linux-x86_64.AppImage"
+)
+
+installed_through_command=(
+    "curl -sSL https://raw.githubusercontent.com/dMopp/umbrielmod/main/install.sh | bash -s -- --install --yes" # Umbrielmod - gui tool to customize umbriel
+    # "curl -fsSL https://raw.githubusercontent.com/yannmasoch/nautilus-my-computer/main/install.sh | sh" # Nautilus my terminal - custom extention to nautilus
+)

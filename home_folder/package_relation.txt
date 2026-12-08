@@ -1,0 +1,6 @@
+.vscode-oss ->  vscodium,codium
+.config/VSCodium    ->  vscodium,codium
+.local/share/themes ->  noctalia
+.config/noctalia    -> noctalia
+.config/alacritty    ->  alacritty
+.config/umbriel ->  umbriel
